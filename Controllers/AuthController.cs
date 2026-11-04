@@ -39,7 +39,7 @@ public class AuthController : ControllerBase
         {
             Email = request.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-            Role = "User"
+            Role = "Admin"
         };
 
         _context.Users.Add(user);

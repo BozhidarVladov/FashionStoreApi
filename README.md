@@ -13,15 +13,16 @@ A full-stack e‑commerce demo for a fashion/clothing store. It consists of an *
 3. [Project Structure](#project-structure)
 4. [Data Model & ER Diagram](#data-model--er-diagram)
 5. [Backend Components](#backend-components)
-6. [API Reference](#api-reference)
-7. [Authentication & Authorization](#authentication--authorization)
-8. [Frontend (UI)](#frontend-ui)
-9. [Email Service](#email-service)
-10. [Getting Started](#getting-started)
-11. [Configuration](#configuration)
-12. [Database & Migrations](#database--migrations)
-13. [Swagger / API Docs](#swagger--api-docs)
-14. [Security Notes](#security-notes)
+6. [Docker Containerization](#docker-containerization)
+7. [API Reference](#api-reference)
+8. [Authentication & Authorization](#authentication--authorization)
+9. [Frontend (UI)](#frontend-ui)
+10. [Email Service](#email-service)
+11. [Getting Started](#getting-started)
+12. [Configuration](#configuration)
+13. [Database & Migrations](#database--migrations)
+14. [Swagger / API Docs](#swagger--api-docs)
+15. [Security Notes](#security-notes)
 
 ---
 
@@ -185,6 +186,35 @@ FashionStoreApi/
 - In **Production**: returns a generic safe message.
 
 ---
+## Docker Containerization
+
+The backend API is fully containerized using a multi-stage Dockerfile. This architecture separates the SDK build environment from the minimal runtime image, keeping deployment lightweight and isolated.
+
+Architectural Highlights
+Multi-Stage Build Pattern: Uses [mcr.microsoft.com/dotnet/sdk:10.0](https://mcr.microsoft.com/dotnet/sdk:10.0) for restoring and publishing, and [mcr.microsoft.com/dotnet/aspnet:10.0](https://mcr.microsoft.com/dotnet/aspnet:10.0) as the lean production runtime.
+
+Port Mapping: ASP.NET Core 10 container runtime defaults to internal port 8080, mapped externally to host port 5010.
+
+Frontend (React / Vite SPA): Built via a multi-stage pipeline (node:20-alpine for resolving dependencies and compiling static assets, nginx:alpine for serving production files efficiently). Host port 5173 maps to internal port 80.
+
+Automated Database Provisioning: Executes context.Database.EnsureCreated() on app startup inside the container to guarantee missing SQLite schema objects (fashion.db) are created dynamically.
+
+Unified Orchestration: docker-compose.yml configures service inter-dependencies, container networking, environment variables, and persistent data volume mounts.
+
+Quick Start with Docker
+1. Build and Launch the Full-Stack App
+From the project root directory, build and run both backend and frontend containers in detached mode:
+docker compose up -d --build
+
+2. Access Running Applications
+🎨 Frontend (React SPA): http://localhost:5173
+
+⚙️ Backend (Swagger API UI): http://localhost:5010/swagger
+
+3. Run the Container
+Start the container detached (-d), binding host port 5010 to container port 8080, and explicitly setting ASPNETCORE_ENVIRONMENT=Development to enable Swagger UI: docker run -d -p 5010:8080 -e ASPNETCORE_ENVIRONMENT=Development --name vladov-api vladov-clothing-api
+
+
 
 ## API Reference
 

@@ -128,7 +128,9 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<VladovClothingStore.ApplicationDbContext>();
     
-    if (context.Categories.Count() == 0)
+    context.Database.EnsureCreated();
+    
+    if (!context.Categories.Any())
     {
         var newCategory = new VladovClothingStore.Models.Category
         {
@@ -141,4 +143,6 @@ using (var scope = app.Services.CreateScope())
         Console.WriteLine("------> УСПЕШНО ДОБАВЕНА АВТОМАТИЧНА КАТЕГОРИЯ: Summer Collection! <------");
     }
 }
+
 app.Run();
+

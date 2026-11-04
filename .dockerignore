@@ -1,0 +1,8 @@
+**/bin
+**/obj
+**/.git
+**/.gitignore
+**/.vscode
+**/vladov-store-frontend
+**/node_modules
+README.md
