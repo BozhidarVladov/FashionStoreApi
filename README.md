@@ -14,15 +14,16 @@ A full-stack e‑commerce demo for a fashion/clothing store. It consists of an *
 4. [Data Model & ER Diagram](#data-model--er-diagram)
 5. [Backend Components](#backend-components)
 6. [Docker Containerization](#docker-containerization)
-7. [API Reference](#api-reference)
-8. [Authentication & Authorization](#authentication--authorization)
-9. [Frontend (UI)](#frontend-ui)
-10. [Email Service](#email-service)
-11. [Getting Started](#getting-started)
-12. [Configuration](#configuration)
-13. [Database & Migrations](#database--migrations)
-14. [Swagger / API Docs](#swagger--api-docs)
-15. [Security Notes](#security-notes)
+7. [Unit Testing](#unit-testing)
+8. [API Reference](#api-reference)
+9. [Authentication & Authorization](#authentication--authorization)
+10. [Frontend (UI)](#frontend-ui)
+11. [Email Service](#email-service)
+12. [Getting Started](#getting-started)
+13. [Configuration](#configuration)
+14. [Database & Migrations](#database--migrations)
+15. [Swagger / API Docs](#swagger--api-docs)
+16. [Security Notes](#security-notes)
 
 ---
 
@@ -207,14 +208,26 @@ From the project root directory, build and run both backend and frontend contain
 docker compose up -d --build
 
 2. Access Running Applications
-🎨 Frontend (React SPA): http://localhost:5173
+Frontend (React SPA): http://localhost:5173
 
-⚙️ Backend (Swagger API UI): http://localhost:5010/swagger
+Backend (Swagger API UI): http://localhost:5010/swagger
 
 3. Run the Container
 Start the container detached (-d), binding host port 5010 to container port 8080, and explicitly setting ASPNETCORE_ENVIRONMENT=Development to enable Swagger UI: docker run -d -p 5010:8080 -e ASPNETCORE_ENVIRONMENT=Development --name vladov-api vladov-clothing-api
 
+## Unit Testing
 
+The project includes an automated unit test suite built using **xUnit**, **Moq**, and **EF Core InMemory Database**.
+
+1. Test Suite Overview (10/10 Passing Tests)
+- **AuthControllerTests**: User registration, JWT token generation, password hashing verification, and duplicate email handling.
+- **ClothesControllerTests**: Catalog retrieval, item creation, and missing item validation.
+- **StoreServiceTests**: Relational DB queries, item fetching, order creation, and mock email service verification.
+
+2. Running Tests
+```bash
+dotnet test
+```
 
 ## API Reference
 

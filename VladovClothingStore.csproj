@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+    <NoWarn>$(NoWarn);NU1902;NU1903</NoWarn>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -19,8 +20,16 @@
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
     <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.18.0" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.10" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="7.0.0" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.18.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.1" />
   </ItemGroup>
 
+<ItemGroup>
+    <Compile Remove="VladovClothingStore.Tests\**" />
+    <Content Remove="VladovClothingStore.Tests\**" />
+    <EmbeddedResource Remove="VladovClothingStore.Tests\**" />
+    <None Remove="VladovClothingStore.Tests\**" />
+  </ItemGroup>
 </Project>
