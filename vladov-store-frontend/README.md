@@ -1,16 +1,54 @@
-# React + Vite
+# Vladov Fashion Store
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React и Vite интерфейс за каталога на C# проекта.
 
-Currently, two official plugins are available:
+## Стартиране
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. От основната папка стартирай бекенда с `dotnet run --no-launch-profile --urls http://localhost:5011`.
+2. В тази папка изпълни `npm install`.
+3. Задай `VITE_BACKEND_URL=http://localhost:5011` в локален файл `.env.local`.
+4. Изпълни `npm run dev` и отвори показания адрес.
 
-## React Compiler
+По подразбиране Vite препраща заявките към порт 5010. За публикуван интерфейс може да се зададе `VITE_API_BASE_URL` с адреса на API, включително `/api`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+За обяснение на компонентите и state виж [React ръководството](REACT_GUIDE_BG.md).
 
-## Expanding the ESLint configuration
+## Проверки
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `npm run lint` проверява кода.
+- `npm test` проверява помощните функции за каталога.
+- `npm run build` създава готовата версия.
+- От основната папка `dotnet test VladovClothingStore.Tests/VladovClothingStore.Tests.csproj` изпълнява тестовете.
+
+## Основни части
+
+- `src/components/` съдържа каталога, галерията, избора на размер, количката, поръчката и управлението.
+- `src/hooks/useStore.js` свързва филтрите, количката, любимите и историята.
+- `src/hooks/useCart.js` управлява количествата и наличностите.
+- `src/hooks/useCatalog.js` зарежда каталога и обозначава пробните данни при липса на връзка.
+- `src/services/` съдържа заявките към API.
+- `src/styles.css` съдържа стиловете за различните екрани.
+
+Количката, любимите и историята се пазят в текущия браузър. Поръчките се изпращат към API с наложен платеж. При пробни данни изпращането е изключено. Управлението се отваря от долната част на страницата и използва съществуващия административен вход.
+
+## Преди реални продажби
+
+- Началните наличности и цените са примерни. Замени ги с действителните данни.
+- Допълнителни снимки има за трите артикула Nike. За останалите могат да се добавят адреси през управлението.
+- Мерките за Nike са ориентировъчни. За другите марки провери таблиците на производителя.
+- Провери правата за използване на снимките.
+- Прегледай ролите на съществуващите профили и регистрацията. В текущия бекенд новите регистрации получават администраторска роля. Това трябва да се промени преди публично пускане.
+- Провери настройките и ключовете за публичната среда преди пускане.
+
+При стартиране бекендът прилага миграциите. Локалните архиви на базата се пазят в `.catalog-backups/` и не се качват в Git.
+
+## Източници на примерните снимки
+
+- Nike Air Jordan Hoodie: https://bundlclothing.co.uk/products/air-jordan-hoodie-60532
+- Nike Swoosh Hoodie: https://www.nike.com/nl/en/t/nike-solo-swoosh-mens-pullover-hoodie-VXBNUCfm/HV1082-063
+- Nike Air Hoodie: https://www.nike.com/t/air-mens-fleece-pullover-hoodie-zWqFsyNt/IF1266-072
+- HUGO Hoodie: https://www.hugoboss.com/us/stacked-logo-hoodie-in-a-relaxed-fit/hbna50553395_001.html
+- TNF Nuptse Jacket: https://kith.com/collections/jackets/products/nf0a3xeo-gof
+- Nike Jacket: https://www.nike.com/t/air-mens-windrunner-track-jacket-dcOnNeuS
+- Размери Nike: https://www.nike.com/id/size-fit/mens-tops-alpha
+- Банер: https://images.unsplash.com/photo-1523398002811-999ca8dec234

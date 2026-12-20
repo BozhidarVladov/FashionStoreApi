@@ -125,7 +125,9 @@ namespace VladovClothingStore.Tests
 
             Assert.False(await service.CreateOrderAsync(order));
             Assert.Empty(context.Orders);
-            Assert.Equal(1, CatalogDetails.ReadStock(await context.Clothes.FindAsync(5))["L"]);
+            var product = await context.Clothes.FindAsync(5);
+            Assert.NotNull(product);
+            Assert.Equal(1, CatalogDetails.ReadStock(product)["L"]);
         }
     }
 }

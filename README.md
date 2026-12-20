@@ -128,17 +128,15 @@ FashionStoreApi/
 │
 ├── Migrations/                     # EF Core migrations (6 total)
 │
-└── vladov-store-frontend/          # React + Vite SPA
-    ├── index.html
-    ├── package.json
-    ├── vite.config.js
+└── vladov-store-frontend/          # React + Vite storefront
+    ├── public/images/              # product photos
     └── src/
         ├── main.jsx                # React entry point
-        ├── App.jsx                 # storefront, cart, auth, checkout, history
-        ├── AdminPanel.jsx          # product management table/form
-        ├── App.css / index.css     # styling
-        └── assets/                 # images (hero, logos)
-```
+        ├── App.jsx                 # storefront composition
+        ├── components/             # catalog, dialogs and controls
+        ├── hooks/                  # state and catalog logic
+        ├── services/               # API requests
+        └── styles.css              # responsive styles
 
 ---
 
@@ -196,7 +194,7 @@ Multi-Stage Build Pattern: Uses [mcr.microsoft.com/dotnet/sdk:10.0](https://mcr.
 
 Port Mapping: ASP.NET Core 10 container runtime defaults to internal port 8080, mapped externally to host port 5010.
 
-Frontend (React / Vite SPA): Built via a multi-stage pipeline (node:20-alpine for resolving dependencies and compiling static assets, nginx:alpine for serving production files efficiently). Host port 5173 maps to internal port 80.
+Frontend (React / Vite SPA): Built via a multi-stage pipeline (node:24-alpine for resolving dependencies and compiling static assets, nginx:alpine for serving production files efficiently). Host port 5173 maps to internal port 80.
 
 Automated Database Provisioning: Executes context.Database.EnsureCreated() on app startup inside the container to guarantee missing SQLite schema objects (fashion.db) are created dynamically.
 
@@ -296,19 +294,14 @@ Base URL: `http://localhost:5010`
 
 ## Frontend (UI)
 
-The SPA (`vladov-store-frontend`) is a single `App.jsx` storefront plus an `AdminPanel.jsx`. Key features:
+The React storefront lives in `vladov-store-frontend`. It includes a catalog,
+size and quantity selection, product galleries, filters, favorites, cart,
+checkout and catalog management. Cart, favorites and order history are stored
+in the current browser. The frontend calls the API through the Vite proxy in
+development and the nginx proxy in Docker.
 
-- **Product catalog** — fetched from `GET /api/clothes`, rendered as cards with image, name, price (€), and description. Falls back to an Unsplash placeholder if `imageUrl` is empty.
-- **Product detail modal** — larger image + description + size/quantity selection.
-- **Shopping cart** — add items with a selected **size** and **quantity**, open/close cart drawer, see totals.
-- **Checkout flow** — collects delivery details (name, phone, city, address) and payment method, then `POST`s to `/api/orders`.
-- **Authentication** — login/register modal; on success the JWT + email are persisted in `localStorage`.
-- **Order history** — stored per-user in `localStorage` (`orders_<email>`) and shown in a history panel.
-- **Admin panel** — table of products with create/edit/delete, calling the admin-protected `/api/clothes` endpoints with the Bearer token. Includes image preview.
-
-All API calls point at `http://localhost:5010` (hard-coded in `App.jsx` and `AdminPanel.jsx`). Vite dev server runs on `http://localhost:5173`, which the backend CORS policy explicitly allows.
-
----
+See [the React guide](vladov-store-frontend/REACT_GUIDE_BG.md) for a Bulgarian
+walkthrough of components and state.
 
 ## Email Service
 
@@ -356,26 +349,32 @@ The API starts on **http://localhost:5010**. On first run it seeds a `"Summer Co
 > If you see `SQLite Error 1: 'no such column: ...'`, it means the database is missing a migration — run `dotnet ef database update`.
 
 ### 3. Run the frontend
+
 In a second terminal:
+
 ```bash
 cd vladov-store-frontend
-npm install
+npm ci
 npm run dev
 ```
-The SPA starts on **http://localhost:5173**. Open it in your browser.
 
-### 4. Try it out
-1. Open the SPA, click **Register** and create an account (use a real email if you want to receive the welcome email; otherwise email failures are ignored).
-2. Log in — you'll receive a JWT (stored automatically).
-3. Browse products, add to cart, and checkout.
-4. Because registration grants the **Admin** role, you can also open the **Admin panel** to add/edit/delete products.
+Open the URL printed by Vite. Its default API target is
+`http://localhost:5010`. Set `VITE_BACKEND_URL` in a local `.env.local` file
+if the backend uses another port.
 
-### Frontend production build
+### 4. Checks
+
 ```bash
-cd vladov-store-frontend
-npm run build      # outputs to dist/
-npm run preview    # serve the built bundle locally
+npm run lint
+npm run build
 ```
+
+From the repository root, run
+`dotnet test VladovClothingStore.Tests/VladovClothingStore.Tests.csproj`.
+
+Before public deployment, review the authentication configuration and
+existing user roles. Registration currently grants the Admin role. Replace
+sample stock with real quantities and confirm image usage rights.
 
 ---
 
