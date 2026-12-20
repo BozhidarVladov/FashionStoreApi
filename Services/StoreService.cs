@@ -23,35 +23,40 @@ public class StoreService : IStoreService
     public async Task<List<ClothingReadDto>> GetAllClothesAsync()
     {
         var clothes = await _context.Clothes
+            .Where(c => c.IsActive)
             .Include(c => c.Category)
             .ToListAsync();
 
-        return clothes.Select(c => new ClothingReadDto
-        {
-            Id = c.Id,
-            Name = c.Name,
-            Price = c.Price,
-            CategoryName = c.Category != null ? c.Category.Name : "No Category",
-            ImageUrl = c.ImageUrl,
-            Description = c.Description
-        }).ToList();
+        return clothes.Select(ToClothingDto).ToList();
     }
 
     public async Task<ClothingReadDto?> GetClothingByIdAsync(int id)
     {
         var item = await _context.Clothes
             .Include(c => c.Category)
-            .FirstOrDefaultAsync(c => c.Id == id);
+            .FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
 
         if (item == null) return null;
 
+        return ToClothingDto(item);
+    }
+
+    private static ClothingReadDto ToClothingDto(ClothingItem item)
+    {
         return new ClothingReadDto
         {
             Id = item.Id,
             Name = item.Name,
             Price = item.Price,
+            CategoryId = item.CategoryId,
             CategoryName = item.Category != null ? item.Category.Name : "No Category",
-            Description = item.Description
+            ImageUrl = item.ImageUrl,
+            Description = item.Description,
+            Brand = item.Brand,
+            Sizes = item.AvailableSizes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+            OriginalPrice = item.OriginalPrice,
+            StockBySize = CatalogDetails.ReadStock(item),
+            ImageUrls = CatalogDetails.ReadImages(item)
         };
     }
 
@@ -63,7 +68,18 @@ public class StoreService : IStoreService
 
     public async Task UpdateClothingAsync(ClothingItem item)
     {
-        _context.Entry(item).State = EntityState.Modified;
+        var existing = await _context.Clothes.FindAsync(item.Id);
+        if (existing == null) return;
+        existing.Name = item.Name;
+        existing.Price = item.Price;
+        existing.CategoryId = item.CategoryId;
+        existing.ImageUrl = item.ImageUrl;
+        existing.Description = item.Description;
+        if (!string.IsNullOrWhiteSpace(item.Brand)) existing.Brand = item.Brand;
+        if (!string.IsNullOrWhiteSpace(item.AvailableSizes)) existing.AvailableSizes = item.AvailableSizes;
+        existing.OriginalPrice = item.OriginalPrice;
+        if (!string.IsNullOrEmpty(item.StockBySizeJson)) existing.StockBySizeJson = item.StockBySizeJson;
+        if (!string.IsNullOrEmpty(item.ImageUrlsJson)) existing.ImageUrlsJson = item.ImageUrlsJson;
         await _context.SaveChangesAsync();
     }
 
@@ -72,7 +88,7 @@ public class StoreService : IStoreService
         var item = await _context.Clothes.FindAsync(id);
         if (item != null)
         {
-            _context.Clothes.Remove(item);
+            item.IsActive = false;
             await _context.SaveChangesAsync();
         }
     }
@@ -81,6 +97,27 @@ public class StoreService : IStoreService
     {
         if (orderDto.Items == null || orderDto.Items.Count == 0)
             return false;
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var productIds = orderDto.Items.Select(item => item.ClothingItemId).Distinct().ToList();
+        var products = await _context.Clothes
+            .Where(item => item.IsActive && productIds.Contains(item.Id))
+            .ToDictionaryAsync(item => item.Id);
+        var stockByProduct = products.ToDictionary(pair => pair.Key, pair => CatalogDetails.ReadStock(pair.Value));
+
+        foreach (var item in orderDto.Items)
+        {
+            if (!products.TryGetValue(item.ClothingItemId, out var product) || item.Quantity < 1 || string.IsNullOrWhiteSpace(item.Size))
+                return false;
+            var sizes = product.AvailableSizes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (!sizes.Contains(item.Size)) return false;
+            var stock = stockByProduct[item.ClothingItemId];
+            if (!stock.TryGetValue(item.Size, out var available) || available < item.Quantity) return false;
+            stock[item.Size] = available - item.Quantity;
+        }
+
+        foreach (var (id, stock) in stockByProduct)
+            products[id].StockBySizeJson = CatalogDetails.WriteStock(stock);
 
         var order = new Order
         {
@@ -101,8 +138,7 @@ public class StoreService : IStoreService
 
         foreach (var itemDto in orderDto.Items)
         {
-            var clothingItem = await _context.Clothes.FindAsync(itemDto.ClothingItemId);
-            if (clothingItem == null) continue;
+            var clothingItem = products[itemDto.ClothingItemId];
 
             var orderItem = new OrderItem
             {
@@ -124,15 +160,16 @@ public class StoreService : IStoreService
                 </tr>";
         }
 
-        order.TotalPrice = calculatedTotal;
+        decimal shippingCost = calculatedTotal >= 100 ? 0 : 5.00m;
+        order.TotalPrice = calculatedTotal + shippingCost;
 
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         
         try
         {
-            decimal shippingCost = calculatedTotal >= 100 ? 0 : 5.00m;
             decimal finalTotal = calculatedTotal + shippingCost;
             string shippingText = shippingCost == 0 ? "БЕЗПЛАТНА 🎉" : $"{shippingCost:F2} €";
 

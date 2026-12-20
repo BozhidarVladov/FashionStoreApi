@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Collections.Generic;
 
 namespace VladovClothingStore.Dtos
 {
@@ -17,5 +18,10 @@ namespace VladovClothingStore.Dtos
 
         public string ImageUrl { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
+        public string? Brand { get; set; }
+        public List<string>? Sizes { get; set; }
+        public decimal? OriginalPrice { get; set; }
+        public Dictionary<string, int>? StockBySize { get; set; }
+        public List<string>? ImageUrls { get; set; }
     }
 }

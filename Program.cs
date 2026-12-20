@@ -128,7 +128,7 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<VladovClothingStore.ApplicationDbContext>();
     
-    context.Database.EnsureCreated();
+    context.Database.Migrate();
     
     if (!context.Categories.Any())
     {

@@ -18,6 +18,12 @@ namespace VladovClothingStore.Models
         public Category? Category { get; set;}
         public List<Tag> Tags { get; set; } = new();
         public string Description { get; set; } = string.Empty;
+        public string Brand { get; set; } = string.Empty;
+        public string AvailableSizes { get; set; } = "S,M,L,XL";
+        public decimal? OriginalPrice { get; set; }
+        public bool IsActive { get; set; } = true;
+        public string StockBySizeJson { get; set; } = "{}";
+        public string ImageUrlsJson { get; set; } = "[]";
     }
 }
 

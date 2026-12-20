@@ -21,19 +21,22 @@ namespace VladovClothingStore.Tests
             _mockEmailService = new Mock<IEmailService>();
         }
 
-        private ApplicationDbContext GetInMemoryDbContext()
+        private ApplicationDbContext GetSqliteDbContext()
         {
             var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .UseSqlite("Data Source=:memory:")
                 .Options;
 
-            return new ApplicationDbContext(options);
+            var context = new ApplicationDbContext(options);
+            context.Database.OpenConnection();
+            context.Database.EnsureCreated();
+            return context;
         }
 
         [Fact]
         public async Task GetAllClothesAsync_ReturnsAllItemsFromDatabase()
         {
-            using var context = GetInMemoryDbContext();
+            using var context = GetSqliteDbContext();
             
             var testCategory = new Category { Id = 1, Name = "Облекло" };
             context.Categories.Add(testCategory);
@@ -53,7 +56,7 @@ namespace VladovClothingStore.Tests
         [Fact]
         public async Task GetClothingByIdAsync_ReturnsCorrectItem_WhenItemExists()
         {
-            using var context = GetInMemoryDbContext();
+            using var context = GetSqliteDbContext();
 
             var testCategory = new Category { Id = 1, Name = "Облекло" };
             context.Categories.Add(testCategory);
@@ -72,8 +75,9 @@ namespace VladovClothingStore.Tests
         [Fact]
         public async Task CreateOrderAsync_ValidOrder_SavesOrderToDatabaseAndSendsEmail()
         {
-            using var context = GetInMemoryDbContext();
-            var item = new ClothingItem { Id = 5, Name = "Маркова тениска", Price = 45.00m };
+            using var context = GetSqliteDbContext();
+            context.Categories.Add(new Category { Id = 1, Name = "Облекло" });
+            var item = new ClothingItem { CategoryId = 1, Id = 5, Name = "Маркова тениска", Price = 45.00m, StockBySizeJson = """{"L":3}""" };
             context.Clothes.Add(item);
             await context.SaveChangesAsync();
 
@@ -97,7 +101,31 @@ namespace VladovClothingStore.Tests
 
             Assert.True(result);
             Assert.Single(context.Orders);
+            Assert.Equal(1, CatalogDetails.ReadStock(item)["L"]);
             _mockEmailService.Verify(e => e.SendEmailAsync("customer@example.com", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task CreateOrderAsync_InsufficientStock_DoesNotSaveOrder()
+        {
+            using var context = GetSqliteDbContext();
+            context.Categories.Add(new Category { Id = 1, Name = "Облекло" });
+            context.Clothes.Add(new ClothingItem
+            {
+                CategoryId = 1, Id = 5, Name = "Суитшърт", Price = 45m, StockBySizeJson = """{"L":1}"""
+            });
+            await context.SaveChangesAsync();
+            var service = new StoreService(context, _mockEmailService.Object);
+            var order = new OrderCreateDto
+            {
+                UserEmail = "customer@example.com", FullName = "Тест",
+                PhoneNumber = "123456", City = "София", DeliveryAddress = "Тест",
+                Items = new() { new OrderItemCreateDto { ClothingItemId = 5, Size = "L", Quantity = 2 } }
+            };
+
+            Assert.False(await service.CreateOrderAsync(order));
+            Assert.Empty(context.Orders);
+            Assert.Equal(1, CatalogDetails.ReadStock(await context.Clothes.FindAsync(5))["L"]);
         }
     }
 }

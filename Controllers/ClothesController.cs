@@ -38,6 +38,8 @@ public class ClothesController : ControllerBase
     {
         if (dto == null)
             return BadRequest();
+        if (!CatalogDetails.IsValidStock(dto.StockBySize, dto.Sizes))
+            return BadRequest("Невалидни размери или наличности.");
 
         var item = new ClothingItem
         {
@@ -45,40 +47,45 @@ public class ClothesController : ControllerBase
             Price = dto.Price,
             CategoryId = dto.CategoryId,
             ImageUrl = dto.ImageUrl,
-            Description = dto.Description
+            Description = dto.Description,
+            Brand = dto.Brand ?? string.Empty,
+            AvailableSizes = dto.Sizes == null ? "S,M,L,XL" : string.Join(",", dto.Sizes),
+            OriginalPrice = dto.OriginalPrice,
+            StockBySizeJson = CatalogDetails.WriteStock(dto.StockBySize ?? new()),
+            ImageUrlsJson = CatalogDetails.WriteImages(dto.ImageUrls ?? new())
         };
 
         await _service.AddClothingAsync(item);
         return Ok(item);
     }
 
-[HttpPut("{id}")]
-[Authorize(Roles = "Admin")]
-public async Task<IActionResult> Update(int id, [FromBody] ClothingUpdateDto dto)
-{
-    if (dto == null)
-        return BadRequest("Данните са невалидни.");
-        
-    var itemToUpdate = new ClothingItem
+    [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Update(int id, [FromBody] ClothingUpdateDto dto)
     {
-        Id = id,
-        Name = dto.Name,
-        Price = dto.Price,
-        CategoryId = dto.CategoryId,
-        ImageUrl = dto.ImageUrl,
-        Description = dto.Description
-    };
+        if (dto == null)
+            return BadRequest("Данните са невалидни.");
+        if (!CatalogDetails.IsValidStock(dto.StockBySize, dto.Sizes))
+            return BadRequest("Невалидни размери или наличности.");
 
-    try
-    {
-        await _service.UpdateClothingAsync(itemToUpdate);
+        var item = new ClothingItem
+        {
+            Id = id,
+            Name = dto.Name,
+            Price = dto.Price,
+            CategoryId = dto.CategoryId,
+            ImageUrl = dto.ImageUrl,
+            Description = dto.Description,
+            Brand = dto.Brand ?? string.Empty,
+            AvailableSizes = dto.Sizes == null ? string.Empty : string.Join(",", dto.Sizes),
+            OriginalPrice = dto.OriginalPrice,
+            StockBySizeJson = dto.StockBySize == null ? string.Empty : CatalogDetails.WriteStock(dto.StockBySize),
+            ImageUrlsJson = dto.ImageUrls == null ? string.Empty : CatalogDetails.WriteImages(dto.ImageUrls)
+        };
+
+        await _service.UpdateClothingAsync(item);
         return Ok(new { message = "Продуктът е обновен успешно!" });
     }
-    catch (Exception ex)
-    {
-        return StatusCode(500, new { message = "Грешка при обновяване в базата данни.", details = ex.Message });
-    }
-}
 
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]

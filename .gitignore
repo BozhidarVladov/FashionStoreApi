@@ -3,3 +3,9 @@ obj/
 *.db
 *.user
 .vscode/
+# Local database files and backups
+*.db-shm
+*.db-wal
+.catalog-backups/
+.DS_Store
+*.lscache
